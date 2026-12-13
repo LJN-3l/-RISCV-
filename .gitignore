@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.onnx
+*.mp4
+*.bag
+*.db3
+*.log
