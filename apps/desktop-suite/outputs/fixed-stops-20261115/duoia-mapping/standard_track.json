@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "name": "PDF标准赛道（文字尺寸8×4m）",
+  "geometry": {
+    "length_m": 8,
+    "width_m": 4,
+    "lane_m": 0.9,
+    "divider_m": 3.2,
+    "zone_m": 0.8,
+    "cone_from_end_m": 2.2
+  },
+  "stops": {
+    "zebra_x_m": 2.8,
+    "zebra_front_gap_m": 0.5,
+    "zebra_brake_lead_m": 0.7,
+    "zebra_wait_s": 3,
+    "light_front_gap_m": 0.76,
+    "light_brake_lead_m": 1,
+    "green_confidence": 0.4,
+    "finish_wall_center_gap_m": 0.26
+  },
+  "planner": {
+    "minimum_radius_m": 1,
+    "first_cone_extra_clearance_m": 0.2,
+    "second_cone_extra_clearance_m": 0.1,
+    "first_cone_path_offset_m": 0.05,
+    "finish_straight_m": 1.5,
+    "finish_inward_offset_m": 0.11,
+    "finish_after_light_enabled": 1,
+    "finish_after_light_m": 0.5,
+    "cone_clearance_m": 0.1,
+    "wall_margin_m": 0.04,
+    "last_turn_radius_m": 1.13,
+    "pre_light_straight_m": 0.3
+  },
+  "brake": {
+    "brake_pwm": 1356,
+    "brake_engage_s": 0.18,
+    "brake_neutral_s": 0.12,
+    "brake_reverse_s": 0.25
+  },
+  "matching": {
+    "max_p90_m": 0.3,
+    "minimum_wall_coverage": 0.7,
+    "max_cone_shift_m": 0.65
+  },
+  "notes": "固定停车按标准坐标映射到新路线，不用斑马线/红灯识别。制动提前量是可调初值，不是高速下已验证的停车距离。PDF图形非等比例，采用正文8×4m；地图原始栅格不变。"
+}

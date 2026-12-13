@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>国赛三桶规划</title>
+<style>body{margin:0;background:#f3f5f7;color:#24354b;font:16px system-ui}main{max-width:1250px;margin:auto;padding:25px}h1{font-size:28px;margin:8px 0}header,p{line-height:1.6}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px}.card{background:white;border-radius:12px;padding:20px;margin:18px 0;box-shadow:0 2px 8px #21344a0b}svg{width:100%;background:#f9fbfd}label{display:grid;grid-template-columns:1fr 100px;align-items:center;margin:15px 0 3px;gap:10px}input{width:85px;padding:8px;font-size:16px;border:1px solid #bfcbd5;border-radius:5px}small{display:block;color:#64738a;line-height:1.45}button,a.button{display:inline-block;background:#136b5e;color:white;padding:11px 17px;border:0;border-radius:6px;cursor:pointer;font-size:16px;text-decoration:none}#status{white-space:pre-wrap;color:#875121}.legend{font-size:14px}details{margin:20px 0}img{max-width:100%}footer{padding:15px;background:#fff1d8;line-height:1.6}@media(max-width:850px){.grid{grid-template-columns:1fr}}</style>
+<main><header><h1>国赛三桶 · 建图与双路线规划</h1><p>建图 → 识别三个实测桶位 → 生成中桶上绕 / 下绕路线 → 选择并上传。斑马线不识别、红灯不识别，灯前停稳后仅检测绿灯放行。</p></header>
+<section class="card" id="historyPanel"><h2>读取历史规划参数</h2><p id="parameterSource" role="status">正在读取当前保存参数…</p><label style="display:block">参数来源 <select id="templateHistory" style="width:100%;padding:10px;margin:8px 0" disabled></select></label><button id="loadLastPlan" disabled>一键读取上一轮规划参数</button> <button id="reloadHistory" disabled>刷新历史</button> <button id="loadHistory" disabled>读取到编辑区</button><small>规划包记录该次实际使用的参数；历史保存记录是每次保存前的备份。读取只填入下方，保存后才用于下一次规划。</small></section>
+<section class="card" id="remote"><h2>遥控建图</h2><div class="connection"><label>小车 IP <input id="host" value="" autocomplete="off"></label><label>SSH 密码 <input id="password" type="password" autocomplete="current-password" required></label><label><input id="autoPlan" type="checkbox">保存后自动生成候选路线</label></div><button id="connect">连接并开始建图</button> <button id="finishMapping" disabled>停止并保存地图</button> <button id="plan">生成实测 / PDF标准路线</button><p id="remoteState" role="status">未连接。点击连接后保持小车静止，等传感器就绪再遥控。</p><div id="drivePad" tabindex="0" aria-label="遥控操作区"><p><b>点击这里启用键盘遥控</b> · W/S 前后，A/D 转向，Q/E 倒车转向，空格急停，Esc 保存退出</p><div class="driveButtons"><button data-key="w">▲ W</button><br><button data-key="a">◀ A</button> <button data-key="x" class="stop">停止</button> <button data-key="d">D ▶</button><br><button data-key="s">▼ S</button></div><p>按住才动，松开停止。离开操作区、切走页面或网络超时即松键；页面失联超过 5 秒保存退出。规划完成后不会自动发车。</p></div><details><summary>建图与规划日志</summary><pre id="remoteLog"></pre></details></section>
+<style>.connection{display:flex;gap:20px;flex-wrap:wrap}.connection label{display:flex}.connection input{width:170px}.connection input[type=checkbox]{width:20px}#drivePad{border:2px solid #ccd7df;border-radius:10px;padding:15px;margin-top:15px}#drivePad:focus-within,#drivePad:focus{border-color:#138f72;outline:0}.driveButtons{text-align:center}.driveButtons button{margin:4px;min-width:90px;touch-action:none;user-select:none}.driveButtons button.held{background:#dd7e21}.stop{background:#b44838}button:disabled{opacity:.45;cursor:default}#remoteLog{background:#1f2e40;color:#e3edf4;padding:14px;max-height:300px;overflow:auto;white-space:pre-wrap;font-size:13px}</style>
+<section class="card" id="mapPreviewPanel" hidden><h2>本次实测地图</h2><p id="mapPreviewName"></p><img id="mapPreview" alt="本次保存的实测地图" style="display:block;max-height:520px;margin:auto;image-rendering:pixelated"></section>
+<section class="card" id="routePanel"><h2>选择本次路线</h2><p id="routeSource">生成后选择实测或 PDF 标准路线，各含上绕、下绕。</p><div id="routeChoices" class="routeChoices"></div><p id="selectedRoute" role="status">尚未选择路线</p><button id="uploadRoute" disabled>上传所选路线</button><p id="uploadStatus" role="status" style="white-space:pre-wrap;color:#875121"></p><small>生成不会自动上传。上传保留调参台行驶参数；完成后由你手动发车。上绕 / 下绕按起点朝向定义。PDF 标准起点 (0.40, 0.45)m，终点 (7.60, 3.55)m，车头均沿场地长边向右；上传会使用理想地图。</small></section>
+<style>.routeChoices{display:grid;grid-template-columns:1fr 1fr;gap:18px}.routeChoice{display:block;border:2px solid #dce4e9;border-radius:10px;padding:14px;cursor:pointer}.routeChoice:has(input:checked){border-color:#136b5e;background:#f1faf7}.routeChoice input{width:auto;margin-right:10px}.routeChoice img{display:block;width:100%;margin-top:12px}.routeChoice.unavailable{opacity:.55;cursor:default}@media(max-width:850px){.routeChoices{grid-template-columns:1fr}}</style>
+<div class="grid"><section><div class="card"><h2>停车地标示意</h2><svg id="map" viewBox="-0.4 -0.35 8.8 4.7" aria-label="国赛停车地标示意图"></svg><p class="legend">红点：斑马线制动触发　紫点：灯前制动触发<br>空心圆：预期停稳参考　终点采用建图时记录的位置和朝向<br>这里展示标准地标，不把示意线冒充已规划路线。</p></div><div class="card"><h2>已上传路线详情</h2><p>候选路线在上方预览；这里查看最近已上传的路线。</p><a id="latest" class="button" hidden target="_blank">查看已上传路线</a><p id="empty">最近上传包暂无预览；本次候选路线见上方。</p><p>上方完成建图、生成候选和选择上传；车辆速度及转向参数在此车调参工作台调整。</p></div><details class="card"><summary>旧版两桶规则图（仅作尺寸参考）</summary><img src="reference/standard-pdf.jpg"><p>本模板按正文 8×4m、通道 0.9m 建立。若现场尺寸不同，匹配报告明确列出尺寸比例和残差；原始扫描栅格不变。</p></details></section>
+<section class="card"><div id="fields"></div><button id="save">保存标准图参数</button> <span id="dirty"></span><p id="status" role="status"></p><footer>制动提前量是初始候选，需要实车校准；图上“触发”不等于车已停稳。保存不发车，也不直接改变正在运行的一轮。当前速度、PI、舵机设置仍由原工作台管理。</footer></section></div></main>
+<script>
+let data,templateEntries=[],hasUnsavedTemplate=false,loadedSource='';const fields=[
+['stops','停车位置与等待',[
+['zebra_x_m','斑马线距场地左端 (m)','默认 2.8 = 发车区 0.8 + 规则距离 2.0。'],
+['zebra_front_gap_m','斑马线停稳前缘距离 (m)','越大停得越早。参考车体前缘；规则以前轮判定，须实车确认。'],
+['zebra_brake_lead_m','斑马线制动提前量 (m)','越大越早刹车。仅移动触发点，不改变制动强度。'],
+['zebra_wait_s','斑马线停稳等待 (s)','停稳后计时，至少 3 秒；之后继续寻迹。'],
+['light_front_gap_m','红绿灯前停稳距离 (m)','红绿灯固定在末段通道入口。越大离灯越远。'],
+['light_brake_lead_m','红绿灯制动提前量 (m)','越大越早刹车；不检测红灯，停车后见到新鲜绿灯即走。'],
+['green_confidence','绿灯置信度','接受绿灯观测的置信度门槛；放行帧数由车端版本决定。'],
+]],
+['planner','三桶规划约束',[
+['minimum_radius_m','最小转弯半径 (m)','增大后转弯更缓；规划仍会检查实际通道。'],
+['first_turn_radius_m','第一桶圆弧半径 · 右桶 (m)','按行驶顺序。0 使用自动值，减小半径会加大规划转角。'],
+['middle_turn_radius_m','中桶过渡圆弧半径 (m)','用于中桶两侧的连接弯，上绕和下绕都生效。0 使用自动值。'],
+['last_turn_radius_m','最后一桶圆弧半径 · 左桶 (m)','控制末次掉头的圆弧。0 使用自动值；整条路径仍受最小转弯半径约束。'],
+['pre_light_straight_m','红绿灯制动前直线 (m)','从开始制动往前量。0 使用原规划；大于 0 时按出口墙拟合直线，空间不足会提示。'],
+['cone_clearance_m','桶边最低车身净距 (m)','默认 0.12；三个桶均参与车身碰撞检查。'],
+['wall_margin_m','墙边最低余量 (m)','默认 0.04；同时检查整车轮廓。']]],
+['geometry','标准尺寸（按 PDF）',[
+['length_m','场地长度 (m)','正文标注 8m。不是本次栅格图像总宽。'],['width_m','场地宽度 (m)','正文标注 4m；匹配会显示现场尺寸偏差。'],['lane_m','通道净宽 (m)','标注 0.9m。'],['divider_m','内隔板长度 (m)','标注 3.2m。'],['zone_m','起终点区长度 (m)','标注 0.8m。']]]];
+function render(){data.planner.cone_clearance_m??=0.12;data.planner.wall_margin_m??=0.04;if(data.planner.finish_inward_offset_m===undefined)data.planner.finish_inward_offset_m=0;if(data.planner.finish_straight_m===undefined)data.planner.finish_straight_m=0;if(data.planner.finish_after_light_enabled===undefined)data.planner.finish_after_light_enabled=0;if(data.planner.finish_after_light_m===undefined)data.planner.finish_after_light_m=0.5;let box=document.querySelector('#fields');box.replaceChildren();for(let[group,title,list] of fields){let h=document.createElement('h2');h.textContent=title;box.append(h);for(let[k,label,desc] of list){let el=document.createElement('label');el.textContent=label;let input=document.createElement('input');input.type='number';input.step='0.01';input.value=data[group][k]??0;input.setAttribute('aria-label',label);input.oninput=()=>{data[group][k]=Number(input.value);hasUnsavedTemplate=true;document.querySelector('#dirty').textContent='未保存';draw()};el.append(input);let small=document.createElement('small');small.textContent=desc;box.append(el,small)}}draw()}
+function draw(){let g=data.geometry,s=data.stops,L=g.length_m,W=g.width_m,l=g.lane_m,b=g.divider_m,z=g.zone_m;const svg=document.querySelector('#map');svg.setAttribute('viewBox',`-.4 -.35 ${L+.8} ${W+.7}`);const line=(x,y,x2,y2,c,w=.035,dash='')=>`<line x1="${x}" y1="${W-y}" x2="${x2}" y2="${W-y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;const dot=(x,y,c,filled=true)=>`<circle cx="${x}" cy="${W-y}" r=".08" stroke="${c}" stroke-width=".025" fill="${filled?c:'white'}"/>`;let h=`<rect width="${L}" height="${W}" fill="white" stroke="#32485f" stroke-width=".045"/><rect x="0" y="${W-l}" width="${z}" height="${l}" fill="#dfeaf1"/><rect x="${L-z}" y="0" width="${z}" height="${l}" fill="#dfeaf1"/>`;h+=line(0,l,b,l,'#32485f')+line(L-b,W-l,L,W-l,'#32485f');h+=dot(L*.25,W*.45,'#2475ac')+dot(L*.5,W*.5,'#d18b24')+dot(L*.75,W*.55,'#2475ac');h+=line(s.zebra_x_m,0,s.zebra_x_m,l,'#e65141',.03,'.08 .05')+line(L-b,W-l,L-b,W,'#8b4fd8',.03,'.08 .05');let zx=s.zebra_x_m-.2-s.zebra_front_gap_m,lx=L-b-.2-s.light_front_gap_m;h+=dot(zx,l/2,'#e65141',false)+dot(zx-s.zebra_brake_lead_m,l/2,'#e65141');h+=dot(lx,W-l/2,'#8b4fd8',false)+dot(lx-s.light_brake_lead_m,W-l/2,'#8b4fd8');h+=`<text x=".1" y="${W-.3}" font-size=".19">起点</text><text x="${L-.75}" y=".2" font-size=".19">终点</text>`;svg.innerHTML=h;}
+const templateLabel=e=>e.kind==='current'?'当前已保存（下次规划使用）':(e.kind==='package'?'规划包 · '+e.name:'保存前备份 · '+new Date(e.modified*1000).toLocaleString());
+function setSource(label){loadedSource=label;document.querySelector('#parameterSource').textContent='编辑区来源：'+label;}
+async function refreshTemplateHistory(){
+ const response=await fetch('/api/template/history',{cache:'no-store'});
+ if(response.status===404)throw Error('当前 IDE 服务仍是旧版。请关闭原建图 IDE 服务窗口，再双击 08-建图IDE.cmd，刷新页面后即可读取历史参数。');
+ const result=await response.json();if(!response.ok)throw Error(result.error||'读取历史失败');
+ templateEntries=result.entries;const select=document.querySelector('#templateHistory'),previous=select.value;select.replaceChildren();
+ for(const e of templateEntries){const option=document.createElement('option');option.value=e.id;option.textContent=templateLabel(e);select.append(option)}
+ if(templateEntries.some(e=>e.id===previous))select.value=previous;else{const last=templateEntries.find(e=>e.kind==='package');if(last)select.value=last.id;}
+ document.querySelector('#loadLastPlan').disabled=!templateEntries.some(e=>e.kind==='package');
+ select.disabled=!templateEntries.length;document.querySelector('#loadHistory').disabled=!templateEntries.length;document.querySelector('#reloadHistory').disabled=false;
+ if(result.errors.length)document.querySelector('#status').textContent='部分历史文件读取失败：'+result.errors.map(e=>e.name+'：'+e.error).join('；');
+}
+document.querySelector('#reloadHistory').onclick=()=>refreshTemplateHistory().catch(e=>document.querySelector('#status').textContent=e.message);
+document.querySelector('#loadLastPlan').onclick=async()=>{try{await refreshTemplateHistory();const last=templateEntries.find(e=>e.kind==='package');if(!last)throw Error('没有找到历史规划包');document.querySelector('#templateHistory').value=last.id;document.querySelector('#loadHistory').click();}catch(e){document.querySelector('#status').textContent=e.message}};
+document.querySelector('#loadHistory').onclick=()=>{
+ const entry=templateEntries.find(e=>e.id===document.querySelector('#templateHistory').value);if(!entry)return;
+ if(hasUnsavedTemplate&&!confirm('编辑区有未保存修改，读取所选参数将替换这些修改。是否继续？'))return;
+ data=JSON.parse(JSON.stringify(entry.template));hasUnsavedTemplate=entry.kind!=='current';setSource(templateLabel(entry));render();
+ document.querySelector('#dirty').textContent=hasUnsavedTemplate?'已读取，尚未保存':'已读取当前保存值';
+ document.querySelector('#fields').scrollIntoView({block:'start'});
+ document.querySelector('#status').textContent=hasUnsavedTemplate?'已填入所选规划参数。检查后点击“保存标准图参数”，再重新规划上传。':'已重新读取当前保存参数。';
+};
+document.querySelector('#save').onclick=async()=>{try{
+ const response=await fetch('/api/template',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),result=await response.json();
+ if(!response.ok)throw Error(result.error||'保存失败');hasUnsavedTemplate=false;setSource('当前已保存（由 '+loadedSource+' 保存）');document.querySelector('#dirty').textContent='已保存';document.querySelector('#status').textContent=result.message;await refreshTemplateHistory();
+ }catch(e){document.querySelector('#status').textContent=e.message}};
+(async()=>{try{
+ const response=await fetch('/api/template',{cache:'no-store'});if(!response.ok)throw Error('当前参数读取失败');data=await response.json();render();setSource('当前已保存（下次规划使用）');await refreshTemplateHistory();
+ }catch(e){document.querySelector('#status').textContent=e.message}})();
+fetch('/api/latest').then(r=>r.json()).then(d=>{if(d.url){let a=document.querySelector('#latest');a.href=d.url;a.hidden=false;document.querySelector('#empty').hidden=true}}).catch(e=>document.querySelector('#status').textContent=e.message);
+</script><script src="mapping_remote.js?v=20261130-pdf-routes"></script><script src="manual-turn-editor.js?v=20261201"></script></html>
